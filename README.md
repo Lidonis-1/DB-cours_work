@@ -1,15 +1,11 @@
-Tech stack:
+- Склонувати проєкт і відкрити в редакторі: завантажити код локально та відкрити кореневу папку репозиторію в терміналі.
 
-- js
-- postrgressql
-- docker
+- Підготувати .env: в файлі який назвете так просто вставите `DATABASE_URL="postgresql://test_user:test_password@localhost:5433/test_db?schema=public"`
 
-- після відкриття докера перевірить в vs code
-  `docker --version`
+- Встановити npm-залежності: виконати `npm install` (або npm ci, якщо є package-lock.json), щоб підтягнулися Prisma, TypeScript та інші пакети.
 
-- docker compose up -d
-- npm install prisma --save-dev
-- npm install @prisma/client
-- npx prisma init --datasource-provider postgresql
+- Підняти базу й застосувати міграції: запустити контейнер БД через `npm run db:up` (або `docker compose up -d`), а потім прогнати SQL-схему та індекси через npm run db:run.
 
-- docker compose up -d
+- Згенерувати клієнт і зібрати проєкт: виконати `npm run build` (або npx prisma generate), щоб оновився клієнт під локальне середовище й зібрався код.
+
+- Перевірити, що тести запускаються: прогнати `npm run test`, щоб переконатися, що тестове середовище бачить БД і працює без стартових помилок.
