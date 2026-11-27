@@ -1,0 +1,32 @@
+# Залежності
+node_modules/
+
+# Збірка та автогенеровані файли
+dist/
+src/generated/
+*.tsbuildinfo
+
+# Змінні середовища та секрети
+.env
+.env.*
+!.env.example
+
+# Логи та звіти запусків
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Тимчасові дані / кеш / артефакти тестів
+coverage/
+.nyc_output/
+tmp/
+temp/
+
+# Системні файли ОС та редакторів
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
