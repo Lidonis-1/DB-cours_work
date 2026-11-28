@@ -118,3 +118,14 @@ VALUES
     (1, 1, 1, '2026-10-01', '2027-09-30', 15000.00),
     (2, 2, 2, '2026-10-05', '2027-04-05', 12000.00),
     (4, 1, 3, '2026-11-01', '2027-10-31', 18000.00);
+
+SELECT
+  table_name,
+  ordinal_position AS pos,
+  column_name,
+  data_type,
+  is_nullable,
+  column_default
+FROM information_schema.columns
+WHERE table_schema = 'public'
+ORDER BY table_name, ordinal_position;
