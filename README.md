@@ -21,20 +21,22 @@
 
 1. Склонувати проєкт і відкрити в редакторі: завантажити код локально та відкрити кореневу папку репозиторію в терміналі.
 
-2. Підготувати .env: в файлі який назвете так просто вставите
+2. відкрити програму Docker Desktop
+
+3. Підготувати .env: в файлі який назвете так, просто вставите
    `POSTGRES_USER=test_user`
    `POSTGRES_PASSWORD=test_password`
    `POSTGRES_DB=test_db`
    `DATABASE_URL=postgresql://test_user:test_password@localhost:5432/test_db?schema=public`
 
-3. Встанови залежності `npm ci` або `npm install`
+4. Встанови залежності `npm ci` або `npm install` в терміналі
 
-4. Згенерувати Prisma Client :`npm run build`
+5. Згенерувати Prisma Client :`npm run build` в терміналі
 
-5. Зібрати образ контейнера додатку: `npm run docker:build`
+6. Зібрати образ контейнера додатку: `npm run docker:build` в терміналі
 
-6. Підняти сервіси:`npm run db:up`
+7. Підняти сервіси:`npm run db:up` в терміналі
 
-7. Виконати SQL-міграції :`npm run db:run`
+8. Виконати SQL-міграції :`npm run db:run` в терміналі
 
-8. Запустити тести :`npm test`
+9. Запустити тести :`npm test` в терміналі
