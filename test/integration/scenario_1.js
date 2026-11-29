@@ -51,7 +51,7 @@ after(async () => {
   await prisma.$disconnect();
 });
 
-describe("Scenario 1: додавання 2 записів власників і реєстрація нерухомості", () => {
+describe("Scenario 1: результати тестування", () => {
   it("додає 2 нових власників до property_owner", async () => {
     const owners = [
       {

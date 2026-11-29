@@ -2,7 +2,7 @@ export class Scenario1Service {
   constructor(repository) {
     this.repository = repository;
   }
-
+  // валідація тестового сценарію
   async execute(owners) {
     if (!Array.isArray(owners) || owners.length !== 2) {
       throw new Error("Сценарій вимагає передати рівно 2 записи власників");
@@ -32,7 +32,7 @@ export class Scenario1Service {
 
     return this.repository.addTwoOwners(normalized);
   }
-
+ // валідація сценарію регестрації нового житла в системі
   async registerNewProperty(payload) {
     const cityName = payload?.city?.city_name?.trim();
     const lastName = payload?.owner?.last_name?.trim();

@@ -8,7 +8,7 @@ COPY prisma.config.js ./
 COPY prisma ./prisma
 COPY src ./src
 
-ENV DATABASE_URL="postgresql://test_user:test_password@db-test:5432/test_db?schema=public"
+ENV DATABASE_URL="postgresql://test_user:test_password@db:5432/test_db?schema=public"
 RUN npx prisma generate
 
 FROM node:22-alpine AS runner
