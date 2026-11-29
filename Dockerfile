@@ -4,11 +4,12 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 
-COPY tsconfig.json prisma.config.ts ./
+COPY prisma.config.js ./
 COPY prisma ./prisma
 COPY src ./src
 
-RUN npx prisma generate && npm run build
+ENV DATABASE_URL="postgresql://test_user:test_password@db-test:5432/test_db?schema=public"
+RUN npx prisma generate
 
 FROM node:22-alpine AS runner
 WORKDIR /app
@@ -17,7 +18,8 @@ ENV NODE_ENV=production
 COPY package*.json ./
 RUN npm ci --omit=dev
 
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
+COPY prisma.config.js ./
+COPY prisma ./prisma
+COPY --from=builder /app/src ./src
 
-CMD ["node", "dist/index.js"]
+CMD ["node", "src/index.js"]
