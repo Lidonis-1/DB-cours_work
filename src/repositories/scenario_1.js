@@ -8,15 +8,29 @@ export class Scenario1Repository {
       const created = [];
 
       for (const owner of owners) {
-        const record = await tx.property_owner.create({
-          data: {
-            last_name: owner.last_name,
-            first_name: owner.first_name,
-            middle_name: owner.middle_name,
-            phone_number: owner.phone_number,
-            passport_data: owner.passport_data,
-          },
-        });
+        const [record] = await tx.$queryRaw`
+          INSERT INTO property_owner (
+            last_name,
+            first_name,
+            middle_name,
+            phone_number,
+            passport_data
+          )
+          VALUES (
+            ${owner.last_name},
+            ${owner.first_name},
+            ${owner.middle_name},
+            ${owner.phone_number},
+            ${owner.passport_data}
+          )
+          RETURNING
+            owner_id,
+            last_name,
+            first_name,
+            middle_name,
+            phone_number,
+            passport_data
+        `;
         created.push(record);
       }
 
@@ -27,49 +41,79 @@ export class Scenario1Repository {
   async registerProperty({ city, owner, property }) {
     try {
       return await this.prisma.$transaction(async (tx) => {
-        const upsertedCity = await tx.city.upsert({
-          where: { city_name: city.city_name },
-          update: {},
-          create: {
-            city_name: city.city_name,
-          },
-        });
+        const [upsertedCity] = await tx.$queryRaw`
+          INSERT INTO city (city_name)
+          VALUES (${city.city_name})
+          ON CONFLICT (city_name) DO UPDATE
+            SET city_name = EXCLUDED.city_name
+          RETURNING city_id, city_name
+        `;
 
-        const createdOwner = await tx.property_owner.create({
-          data: {
-            last_name: owner.last_name,
-            first_name: owner.first_name,
-            middle_name: owner.middle_name,
-            phone_number: owner.phone_number,
-            passport_data: owner.passport_data,
-          },
-        });
+        const [createdOwner] = await tx.$queryRaw`
+          INSERT INTO property_owner (
+            last_name,
+            first_name,
+            middle_name,
+            phone_number,
+            passport_data
+          )
+          VALUES (
+            ${owner.last_name},
+            ${owner.first_name},
+            ${owner.middle_name},
+            ${owner.phone_number},
+            ${owner.passport_data}
+          )
+          RETURNING
+            owner_id,
+            last_name,
+            first_name,
+            middle_name,
+            phone_number,
+            passport_data
+        `;
 
-        const createdProperty = await tx.property.create({
-          data: {
-            city_id: upsertedCity.city_id,
-            owner_id: createdOwner.owner_id,
-            street: property.street,
-            building_number: property.building_number,
-            apartment_number: property.apartment_number ?? null,
-          },
-          include: {
-            city: true,
-            property_owner: true,
-          },
-        });
+        const apartmentNumber = property.apartment_number ?? null;
 
-        return createdProperty;
+        const [createdProperty] = await tx.$queryRaw`
+          INSERT INTO property (
+            city_id,
+            owner_id,
+            street,
+            building_number,
+            apartment_number
+          )
+          VALUES (
+            ${upsertedCity.city_id},
+            ${createdOwner.owner_id},
+            ${property.street},
+            ${property.building_number},
+            ${apartmentNumber}
+          )
+          RETURNING
+            property_id,
+            city_id,
+            owner_id,
+            street,
+            building_number,
+            apartment_number
+        `;
+
+        return {
+          ...createdProperty,
+          city: upsertedCity,
+          property_owner: createdOwner,
+        };
       });
     } catch (err) {
-      if (err?.code === "P2002") {
-        const fields = Array.isArray(err.meta?.target)
-          ? err.meta.target.join(", ")
-          : "унікальні поля";
-        throw new Error(`Порушення унікального обмеження (${fields})`);
+      const pgCode = err?.code ?? err?.meta?.code;
+
+      if (pgCode === "23505" || err?.code === "P2002") {
+        const constraint = err?.meta?.constraint ?? err?.constraint ?? "унікальні поля";
+        throw new Error(`Порушення унікального обмеження (${constraint})`);
       }
 
-      if (err?.code === "P2003") {
+      if (pgCode === "23503" || err?.code === "P2003") {
         throw new Error("Помилка зовнішнього ключа при створенні пов'язаних записів");
       }
 

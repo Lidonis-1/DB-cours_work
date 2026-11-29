@@ -12,6 +12,9 @@
     "test": "node --test",
     "test1": "node --test test/integration/scenario_1.js",
     "test2": "node --test test/integration/scenario_2.js",
+    "test3": "node --test test/integration/scenario_3.js",
+    "test4": "node --test test/integration/scenario_4.js",
+    "test5": "node --test test/integration/scenario_5.js",
     "db:stop": "docker compose down"
   },
   "devDependencies": {
