@@ -1,38 +1,123 @@
+const ALLOWED_STATUSES = new Set([
+  "NEW",
+  "PENDING",
+  "APPROVED",
+  "REJECTED",
+  "CANCELLED",
+]);
+
 export class Scenario2Service {
   constructor(repository) {
     this.repository = repository;
   }
 
-  async execute({ search = "", page = 1, pageSize = 20 } = {}) {
-    if (typeof search !== "string") {
-      throw new Error("Параметр search має бути рядком");
+  async updateProperty(input) {
+    const propertyId = Number(input?.propertyId);
+    if (!Number.isInteger(propertyId) || propertyId <= 0) {
+      throw new Error("Некоректний ID об'єкта нерухомості");
     }
 
-    if (!Number.isInteger(page) || page < 1) {
-      throw new Error("Номер сторінки має бути цілим числом >= 1");
+    const prop = input?.property;
+    if (
+      !prop?.city?.trim() ||
+      !prop?.street?.trim() ||
+      !prop?.building_number?.trim()
+    ) {
+      throw new Error(
+        "Заповніть обов'язкові поля об'єкта: city, street, building_number"
+      );
     }
 
-    if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100) {
-      throw new Error("Розмір сторінки має бути цілим числом від 1 до 100");
+    let applicationId;
+    if (input?.applicationId !== undefined) {
+      applicationId = Number(input.applicationId);
+      if (!Number.isInteger(applicationId) || applicationId <= 0) {
+        throw new Error("Некоректний ID заявки");
+      }
     }
 
-    const limit = pageSize;
-    const offset = (page - 1) * pageSize;
+    if (
+      input?.expectedApplicationStatus !== undefined &&
+      !ALLOWED_STATUSES.has(input.expectedApplicationStatus)
+    ) {
+      throw new Error(
+        `Неприпустимий очікуваний статус заявки: ${input.expectedApplicationStatus}`
+      );
+    }
 
-    const rows = await this.repository.findOwners({
-      search,
-      limit,
-      offset,
-    });
+    if (
+      input?.nextApplicationStatus !== undefined &&
+      !ALLOWED_STATUSES.has(input.nextApplicationStatus)
+    ) {
+      throw new Error(
+        `Неприпустимий новий статус заявки: ${input.nextApplicationStatus}`
+      );
+    }
 
-    return rows.map((row) => ({
-      owner_id: row.owner_id,
-      full_name: [row.last_name, row.first_name, row.middle_name].filter(Boolean).join(" "),
-      last_name: row.last_name,
-      first_name: row.first_name,
-      middle_name: row.middle_name,
-      phone_number: row.phone_number,
-      passport_data: row.passport_data,
-    }));
+    if (input?.nextApplicationStatus && applicationId === undefined) {
+      throw new Error(
+        "Для зміни статусу заявки необхідно передати applicationId"
+      );
+    }
+
+    let normalizedOwner;
+    if (input?.owner) {
+      const o = input.owner;
+      if (
+        !o.last_name?.trim() ||
+        !o.first_name?.trim() ||
+        !o.phone_number?.trim() ||
+        !o.passport_data?.trim()
+      ) {
+        throw new Error("Заповніть обов'язкові поля власника");
+      }
+
+      normalizedOwner = {
+        last_name: o.last_name.trim(),
+        first_name: o.first_name.trim(),
+        middle_name: o.middle_name?.trim() || null,
+        phone_number: o.phone_number.trim(),
+        passport_data: o.passport_data.trim(),
+      };
+    }
+
+    try {
+      return await this.repository.updateProperty({
+        propertyId,
+        applicationId,
+        expectedApplicationStatus: input?.expectedApplicationStatus,
+        nextApplicationStatus: input?.nextApplicationStatus,
+        property: {
+          city: prop.city.trim(),
+          street: prop.street.trim(),
+          building_number: prop.building_number.trim(),
+          apartment_number: prop.apartment_number?.trim() || null,
+        },
+        owner: normalizedOwner,
+      });
+    } catch (err) {
+      if (err?.code === "NOT_FOUND") {
+        throw new Error(`Об'єкт нерухомості з ID ${propertyId} не знайдено`);
+      }
+      if (err?.code === "APP_NOT_FOUND") {
+        throw new Error(`Заявку з ID ${applicationId} не знайдено`);
+      }
+      if (err?.code === "APP_MISMATCH") {
+        throw new Error(
+          `Заявка #${applicationId} не належить об'єкту нерухомості #${propertyId}`
+        );
+      }
+      if (err?.code === "INVALID_STATE") {
+        throw new Error(
+          `Оновлення відхилено через недійсний поточний стан: ${err.message}`
+        );
+      }
+      if (err?.code === "CONFLICT") {
+        throw new Error(
+          "Конфлікт одночасного оновлення: стан запису вже змінився. Повторіть спробу"
+        );
+      }
+      throw err;
+    }
   }
 }

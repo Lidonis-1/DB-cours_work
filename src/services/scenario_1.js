@@ -42,7 +42,7 @@ export class Scenario1Service {
         passport_data: passportData,
       },
       property: {
-        street,
+        street: street,
         building_number: buildingNumber,
         apartment_number: apartmentNumber,
         city: cityValue,
