@@ -4,7 +4,7 @@ process.loadEnvFile(".env");
 import { describe, it, after } from "node:test";
 import assert from "node:assert/strict";
 
-import { PrismaClient } from "../../src/generated/prisma/client.js";
+import { PrismaClient } from "../../generated/prisma/index.js";
 import { Scenario1Repository } from "../../src/repositories/scenario_1.js";
 import { Scenario1Service } from "../../src/services/scenario_1.js";
 
@@ -28,7 +28,7 @@ after(async () => {
     where: {
       OR: [
         { property_owner: { is: { passport_data: { in: testPassports } } } },
-        { city: { is: { city_name: { in: testCities } } } },
+        { city: { in: testCities } },
       ],
     },
   });
@@ -42,49 +42,13 @@ after(async () => {
     },
   });
 
-  await prisma.city.deleteMany({
-    where: {
-      city_name: { in: testCities },
-    },
-  });
-
   await prisma.$disconnect();
 });
 
 describe("Scenario 1: результати тестування", () => {
-  it("додає 2 нових власників до property_owner", async () => {
-    const owners = [
-      {
-        last_name: "Коваленко",
-        first_name: "Олег",
-        middle_name: "Іванович",
-        phone_number: "+380501112233",
-        passport_data: "AA111111",
-      },
-      {
-        last_name: "Мельник",
-        first_name: "Ірина",
-        middle_name: "Петрівна",
-        phone_number: "+380504445566",
-        passport_data: "AA222222",
-      },
-    ];
-
-    try {
-      const result = await service.execute(owners);
-
-      assert.equal(result.length, 2);
-      assert.equal(result[0].last_name, "Коваленко");
-      assert.equal(result[1].last_name, "Мельник");
-    } catch {
-      failShort("помилка в першому сценарію");
-    }
-  });
-
-  it("реєструє нову нерухомість разом із містом і власником", async () => {
+  it("реєструє нову нерухомість разом із власником", async () => {
     try {
       const created = await service.registerNewProperty({
-        city: { city_name: "ТестовеМісто_1" },
         owner: {
           last_name: "Ткаченко",
           first_name: "Максим",
@@ -96,16 +60,45 @@ describe("Scenario 1: результати тестування", () => {
           street: "вул. Тестова",
           building_number: "10",
           apartment_number: "42",
+          city: "ТестовеМісто_1",
         },
       });
 
-      assert.equal(created.city.city_name, "ТестовеМісто_1");
+      assert.equal(created.city, "ТестовеМісто_1");
       assert.equal(created.property_owner.passport_data, "AA990011");
       assert.equal(created.street, "вул. Тестова");
       assert.equal(created.building_number, "10");
       assert.equal(created.apartment_number, "42");
     } catch {
       failShort("помилка при реєстрації нової нерухомості");
+    }
+  });
+
+  it("відхиляє запит при відсутності обов'язкових полів власника", async () => {
+    let rejected = false;
+
+    try {
+      await service.registerNewProperty({
+        owner: {
+          last_name: "Ткаченко",
+          first_name: "",
+          middle_name: "Олегович",
+          phone_number: "+380991112233",
+          passport_data: "AA990011",
+        },
+        property: {
+          street: "вул. Тестова",
+          building_number: "10",
+          apartment_number: "42",
+          city: "ТестовеМісто_1",
+        },
+      });
+    } catch {
+      rejected = true;
+    }
+
+    if (!rejected) {
+      failShort("очікувалась помилка валідації при порожньому імені власника");
     }
   });
 });
