@@ -70,3 +70,46 @@ describe("Scenario 4: успішне виявлення помилок при п
     );
   });
 });
+
+describe("Сценарій 4 (приклад 2): Пошук орендарів за шаблоном із сортуванням та пагінацією", () => {
+  const createdTenantIds = [];
+
+  after(async () => {
+    if (createdTenantIds.length > 0) {
+      await prisma.tenant.deleteMany({
+        where: { tenant_id: { in: createdTenantIds } },
+      });
+    }
+    await prisma.$disconnect();
+  });
+
+  async function createTenantTestData(suffix) {
+    const matchedTenant = await prisma.tenant.create({
+      data: {
+        last_name: `Мельник-${suffix}`,
+        first_name: "Ірина",
+        middle_name: "Сергіївна",
+        phone_number: `+38063${suffix}`,
+      },
+    });
+    createdTenantIds.push(matchedTenant.tenant_id);
+
+    const otherTenant = await prisma.tenant.create({
+      data: {
+        last_name: `Козак-${suffix}`,
+        first_name: "Олександр",
+        middle_name: "Петрович",
+        phone_number: `+38066${suffix}`,
+      },
+    });
+    createdTenantIds.push(otherTenant.tenant_id);
+
+    return { matchedTenant, otherTenant };
+  }
+  it("відхиляє порожній пошуковий запит", async () => {
+    await assert.rejects(
+      () => service.searchTenants({ searchTerm: "   " }),
+      /Порожній пошуковий запит/
+    );
+  });
+});
