@@ -8,7 +8,7 @@ const prisma = new PrismaClient();
 const repository = new ScenarioAnalyticsRepository(prisma);
 const service = new ScenarioAnalyticsService(repository);
 
-describe("Scenario Analytics: Owner rental performance via $queryRaw", () => {
+describe("Scenario 5: Аналітика", () => {
   const createdLeaseIds = [];
   const createdPropertyIds = [];
   const createdOwnerIds = [];
@@ -95,7 +95,7 @@ describe("Scenario Analytics: Owner rental performance via $queryRaw", () => {
     return { owner, tenant, prop, lease1, lease2 };
   }
 
-  it("aggregates owner rentals with HAVING and RANK via $queryRaw", async () => {
+  it("агрегує договори оренди власників з HAVING та RANK", async () => {
     const suffix = String(Date.now()).slice(-7);
     const { owner } = await createAnalyticsFixture(suffix);
 
@@ -116,10 +116,4 @@ describe("Scenario Analytics: Owner rental performance via $queryRaw", () => {
     assert.ok(Number(targetRow.revenue_rank) >= 1);
   });
 
-  it("rejects negative minTotalRental parameter", async () => {
-    await assert.rejects(
-      () => service.getOwnerRentalPerformance({ minTotalRental: -100 }),
-      /Некоректний мінімальний поріг суми оренди/
-    );
-  });
 });

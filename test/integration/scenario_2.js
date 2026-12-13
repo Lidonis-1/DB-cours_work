@@ -8,7 +8,7 @@ const prisma = new PrismaClient();
 const repository = new Scenario2Repository(prisma);
 const service = new Scenario2Service(repository);
 
-describe("Scenario 2: Prisma CRUD methods only", () => {
+describe("Scenario 2: тестування позитивного результату оновлення записів", () => {
   const createdApplicationIds = [];
   const createdPropertyIds = [];
   const createdOwnerIds = [];
@@ -83,7 +83,7 @@ describe("Scenario 2: Prisma CRUD methods only", () => {
     return { owner, tenant, prop, app };
   }
 
-  it("updates property, owner and application when status is PENDING", async () => {
+  it("Оновлення запису нерухомості, власника та заявки із статусом в обробці", async () => {
     const suffix = String(Date.now()).slice(-7);
     const { prop, app } = await createFixture(suffix);
 
@@ -115,37 +115,11 @@ describe("Scenario 2: Prisma CRUD methods only", () => {
     assert.equal(result.application.status, "APPROVED");
   });
 
-  it("rejects update when current state does not match expected status", async () => {
-    const suffix = String(Date.now() + 1).slice(-7);
-    const { prop, app } = await createFixture(suffix);
-
-    await prisma.application.update({
-      where: { application_id: app.application_id },
-      data: { status: "APPROVED" },
-    });
-
-    await assert.rejects(
-      () =>
-        service.updateProperty({
-          propertyId: prop.property_id,
-          applicationId: app.application_id,
-          expectedApplicationStatus: "PENDING",
-          nextApplicationStatus: "REJECTED",
-          property: {
-            city: "Одеса",
-            street: "Дерибасівська",
-            building_number: "1",
-          },
-        }),
-      /недійсний поточний стан/
-    );
-  });
-
-  it("handles concurrent updates safely under race condition", async () => {
+  it("перевірка на опрацювання одночасних запитів", async () => {
     const suffix = String(Date.now() + 2).slice(-7);
     const { prop, app } = await createFixture(suffix);
 
-    const payload = {
+    const approvePayload = {
       propertyId: prop.property_id,
       applicationId: app.application_id,
       expectedApplicationStatus: "PENDING",
@@ -157,9 +131,21 @@ describe("Scenario 2: Prisma CRUD methods only", () => {
       },
     };
 
+    const rejectPayload = {
+      propertyId: prop.property_id,
+      applicationId: app.application_id,
+      expectedApplicationStatus: "PENDING",
+      nextApplicationStatus: "REJECTED",
+      property: {
+        city: "Дніпро",
+        street: "Січеславська Набережна",
+        building_number: "16",
+      },
+    };
+
     const results = await Promise.allSettled([
-      service.updateProperty(payload),
-      service.updateProperty(payload),
+      service.updateProperty(approvePayload),
+      service.updateProperty(rejectPayload),
     ]);
 
     const fulfilled = results.filter((r) => r.status === "fulfilled");
@@ -171,6 +157,18 @@ describe("Scenario 2: Prisma CRUD methods only", () => {
     const foundApps = await prisma.application.findMany({
       where: { application_id: app.application_id },
     });
-    assert.equal(foundApps[0].status, "APPROVED");
+
+    assert.ok(
+      foundApps[0].status === "APPROVED" || foundApps[0].status === "REJECTED",
+      `Unexpected final status: ${foundApps[0].status}`
+    );
+
+    if (results[0].status === "fulfilled") {
+      assert.equal(foundApps[0].status, "APPROVED");
+      assert.equal(foundApps[0].status !== "REJECTED", true);
+    } else {
+      assert.equal(foundApps[0].status, "REJECTED");
+      assert.equal(foundApps[0].status !== "APPROVED", true);
+    }
   });
 });

@@ -8,7 +8,7 @@ const prisma = new PrismaClient();
 const repository = new Scenario3Repository(prisma);
 const service = new Scenario3Service(repository);
 
-describe("Scenario 3: Hard delete property with FK and related records", () => {
+describe("Scenario 3: перевірка успішного жорсткого видалення данних з пов'язаними сутностями", () => {
   const createdApplicationIds = [];
   const createdPropertyIds = [];
   const createdOwnerIds = [];
@@ -89,7 +89,7 @@ describe("Scenario 3: Hard delete property with FK and related records", () => {
     return { owner, tenant, prop, app };
   }
 
-  it("hard deletes property and related applications when no lease agreement exists", async () => {
+  it("жорстке видалення запису про нерухомість з заявкою коли нема пов'язних угод", async () => {
     const suffix = String(Date.now()).slice(-7);
     const { prop, app } = await createBaseData(suffix);
 
@@ -112,24 +112,4 @@ describe("Scenario 3: Hard delete property with FK and related records", () => {
     assert.equal(remainingApps.length, 0);
   });
 
-  it("blocks deletion when property has an active/existing lease_agreement", async () => {
-    const suffix = String(Date.now() + 1).slice(-7);
-    const { tenant, prop } = await createBaseData(suffix);
-
-    const lease = await prisma.lease_agreement.create({
-      data: {
-        property_id: prop.property_id,
-        tenant_id: tenant.tenant_id,
-        start_date: new Date("2026-12-01"),
-        end_date: new Date("2027-06-01"),
-        rental_amount: 15000,
-      },
-    });
-    createdLeaseIds.push(lease.lease_id);
-
-    await assert.rejects(
-      () => service.deleteProperty({ propertyId: prop.property_id }),
-      /заборонено: за ним закріплено договір оренди/
-    );
-  });
 });

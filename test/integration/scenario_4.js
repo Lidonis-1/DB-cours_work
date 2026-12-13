@@ -8,7 +8,7 @@ const prisma = new PrismaClient();
 const repository = new Scenario4Repository(prisma);
 const service = new Scenario4Service(repository);
 
-describe("Scenario 4: Search properties by pattern with sorting and pagination", () => {
+describe("Scenario 4: позитивний результат пошуку записів за патерном із сортуванням", () => {
   const createdPropertyIds = [];
   const createdOwnerIds = [];
 
@@ -63,7 +63,7 @@ describe("Scenario 4: Search properties by pattern with sorting and pagination",
     return { owner, propMatch, propOther };
   }
 
-  it("finds matching properties by street or city pattern with pagination", async () => {
+  it("знаходження пов'язаних записів по вулиці або місту", async () => {
     const suffix = String(Date.now()).slice(-7);
     const { propMatch } = await createSearchTestData(suffix);
 
@@ -76,12 +76,5 @@ describe("Scenario 4: Search properties by pattern with sorting and pagination",
     assert.equal(res.pattern, `%хрещатик-${suffix}%`);
     assert.equal(res.items.length, 1);
     assert.equal(res.items[0].property_id, propMatch.property_id);
-  });
-
-  it("rejects empty search term", async () => {
-    await assert.rejects(
-      () => service.searchProperties({ searchTerm: "   " }),
-      /Порожній пошуковий запит/
-    );
   });
 });

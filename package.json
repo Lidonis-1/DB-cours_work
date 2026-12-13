@@ -15,6 +15,11 @@
     "test3": "node --test test/integration/scenario_3.js",
     "test4": "node --test test/integration/scenario_4.js",
     "test5": "node --test test/integration/scenario_5.js",
+    "errTest1": "node --test test/error/scenario_1.js",
+    "errTest2": "node --test test/error/scenario_2.js",
+    "errTest3": "node --test test/error/scenario_3.js",
+    "errTest4": "node --test test/error/scenario_4.js",
+    "errTest5": "node --test test/error/scenario_5.js",
     "db:stop": "docker compose down",
     "db:reset": "docker compose down -v"
   },
