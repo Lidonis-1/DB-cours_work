@@ -3,7 +3,9 @@ export class Scenario1Repository {
     this.prisma = prisma;
   }
 
-
+  /*
+  Створення нового запису в таблиці property та property owner який має зв'язок обов'язковий з цим записом
+  */
   async registerProperty({ owner, property }) {
     try {
       return await this.prisma.$transaction(async (tx) => {

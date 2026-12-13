@@ -3,6 +3,10 @@ export class Scenario2Repository {
     this.prisma = prisma;
   }
 
+  /*
+  оновлення запису property за id а також owner id на ті що передались + якшо вказано наступний та попередній
+   стан заявки то вона буде оновлена
+  */
   async updateProperty(data) {
     const {
       propertyId,
