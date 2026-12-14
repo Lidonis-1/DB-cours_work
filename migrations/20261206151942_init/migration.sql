@@ -1,6 +1,6 @@
 -- CreateTable
 CREATE TABLE "property_owner" (
-    "owner_id" SERIAL NOT NULL,
+    "owner_id" int GENERATED ALWAYS AS IDENTITY,
     "last_name" VARCHAR(40) NOT NULL,
     "first_name" VARCHAR(40) NOT NULL,
     "middle_name" VARCHAR(40),
@@ -12,7 +12,7 @@ CREATE TABLE "property_owner" (
 
 -- CreateTable
 CREATE TABLE "property" (
-    "property_id" SERIAL NOT NULL,
+    "property_id" int GENERATED ALWAYS AS IDENTITY,
     "owner_id" INTEGER NOT NULL,
     "city" VARCHAR(50) NOT NULL,
     "street" VARCHAR(80) NOT NULL,
@@ -24,7 +24,7 @@ CREATE TABLE "property" (
 
 -- CreateTable
 CREATE TABLE "tenant" (
-    "tenant_id" SERIAL NOT NULL,
+    "tenant_id" int GENERATED ALWAYS AS IDENTITY,
     "last_name" VARCHAR(40) NOT NULL,
     "first_name" VARCHAR(40) NOT NULL,
     "middle_name" VARCHAR(40),
@@ -35,7 +35,7 @@ CREATE TABLE "tenant" (
 
 -- CreateTable
 CREATE TABLE "realtor" (
-    "realtor_id" SERIAL NOT NULL,
+    "realtor_id" int GENERATED ALWAYS AS IDENTITY,
     "last_name" VARCHAR(40) NOT NULL,
     "first_name" VARCHAR(40) NOT NULL,
     "middle_name" VARCHAR(40),
@@ -47,7 +47,7 @@ CREATE TABLE "realtor" (
 
 -- CreateTable
 CREATE TABLE "application" (
-    "application_id" SERIAL NOT NULL,
+    "application_id" int GENERATED ALWAYS AS IDENTITY,
     "tenant_id" INTEGER NOT NULL,
     "property_id" INTEGER NOT NULL,
     "submission_date" DATE NOT NULL,
@@ -58,7 +58,7 @@ CREATE TABLE "application" (
 
 -- CreateTable
 CREATE TABLE "lease_agreement" (
-    "lease_id" SERIAL NOT NULL,
+    "lease_id" int GENERATED ALWAYS AS IDENTITY,
     "property_id" INTEGER NOT NULL,
     "tenant_id" INTEGER NOT NULL,
     "realtor_id" INTEGER,
