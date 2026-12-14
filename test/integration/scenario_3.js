@@ -111,5 +111,24 @@ describe("Scenario 3: перевірка успішного жорсткого �
     assert.equal(remainingProps.length, 0);
     assert.equal(remainingApps.length, 0);
   });
+  it("блокування видалення нерухомості коли за ним закріплено договір оренди", async () => {
+    const suffix = String(Date.now() + 1).slice(-7);
+    const { tenant, prop } = await createBaseData(suffix);
 
+    const lease = await prisma.lease_agreement.create({
+      data: {
+        property_id: prop.property_id,
+        tenant_id: tenant.tenant_id,
+        start_date: new Date("2026-12-01"),
+        end_date: new Date("2027-06-01"),
+        rental_amount: 15000,
+      },
+    });
+    createdLeaseIds.push(lease.lease_id);
+
+    await assert.rejects(
+      () => service.deleteProperty({ propertyId: prop.property_id }),
+      /заборонено: за ним закріплено договір оренди/
+    );
+  });
 });

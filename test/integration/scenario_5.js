@@ -1,14 +1,14 @@
 import { after, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "../../generated/prisma/client.js";
-import { ScenarioAnalyticsRepository } from "../../src/repositories/scenario_5.js";
-import { ScenarioAnalyticsService } from "../../src/services/scenario_5.js";
+import { Scenario5Repository } from "../../src/repositories/scenario_5.js";
+import { Scenario5Service } from "../../src/services/scenario_5.js";
 
 const prisma = new PrismaClient();
-const repository = new ScenarioAnalyticsRepository(prisma);
-const service = new ScenarioAnalyticsService(repository);
+const repository = new Scenario5Repository(prisma);
+const scenario5Service = new Scenario5Service(repository);
 
-describe("Scenario 5: Аналітика", () => {
+describe("Сценарій 5: Валідація вхідних параметрів у сервісі аналітики", () => {
   const createdLeaseIds = [];
   const createdPropertyIds = [];
   const createdOwnerIds = [];
@@ -95,25 +95,38 @@ describe("Scenario 5: Аналітика", () => {
     return { owner, tenant, prop, lease1, lease2 };
   }
 
-  it("агрегує договори оренди власників з HAVING та RANK", async () => {
+  it("відхиляє від'ємне значення minTotalRental", async () => {
+    await assert.rejects(
+      () => scenario5Service.getOwnerRentalPerformance({ minTotalRental: -100 }),
+      /Некоректний мінімальний поріг суми оренди/
+    );
+  });
+
+  it("відхиляє нечислове значення minTotalRental", async () => {
+    await assert.rejects(
+      () =>
+        scenario5Service.getOwnerRentalPerformance({
+          minTotalRental: "не-число",
+        }),
+      /Некоректний мінімальний поріг суми оренди/
+    );
+  });
+
+  it("успішно виконує запит за валідного значення minTotalRental", async () => {
     const suffix = String(Date.now()).slice(-7);
     const { owner } = await createAnalyticsFixture(suffix);
 
-    const res = await service.getOwnerRentalPerformance({
+    const res = await scenario5Service.getOwnerRentalPerformance({
       minTotalRental: 50000,
-      limit: 10,
-      offset: 0,
     });
 
     const targetRow = res.items.find(
       (item) => Number(item.owner_id) === owner.owner_id
     );
 
-    assert.ok(targetRow, "Expected target owner in analytics result");
+    assert.ok(targetRow, "Очікуваний власник відсутній у результатах аналітики");
     assert.equal(Number(targetRow.lease_count), 2);
     assert.equal(Number(targetRow.total_rental_amount), 50000);
     assert.equal(Number(targetRow.avg_rental_amount), 25000);
-    assert.ok(Number(targetRow.revenue_rank) >= 1);
   });
-
 });
