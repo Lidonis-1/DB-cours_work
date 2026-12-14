@@ -11,7 +11,7 @@
 Стовпці:
 | Стовпець | Тип | Обмеження | Опис |
 |----------|-----|-----------|------|
-| owner_id | INTEGER | PRIMARY KEY, SERIAL | Ідентифікатор власника |
+| owner_id | INTEGER | PRIMARY KEY, GENERATED ALWAYS AS IDENTITY | Ідентифікатор власника |
 | last_name | VARCHAR(40) | NOT NULL | Прізвище |
 | first_name | VARCHAR(40) | NOT NULL | Ім'я |
 | middle_name | VARCHAR(40) | NULL | По батькові |
@@ -31,7 +31,7 @@
 Стовпці:
 | Стовпець | Тип | Обмеження | Опис |
 |----------|-----|-----------|------|
-| property_id | INTEGER | PRIMARY KEY, SERIAL | Ідентифікатор об'єкта |
+| property_id | INTEGER | PRIMARY KEY, GENERATED ALWAYS AS IDENTITY | Ідентифікатор об'єкта |
 | owner_id | INTEGER | FOREIGN KEY (`property_owner.owner_id`), NOT NULL | Ідентифікатор власника |
 | city | VARCHAR(50) | NOT NULL | Назва міста |
 | street | VARCHAR(80) | NOT NULL | Вулиця |
@@ -53,11 +53,12 @@
 Стовпці:
 | Стовпець | Тип | Обмеження | Опис |
 |----------|-----|-----------|------|
-| tenant_id | INTEGER | PRIMARY KEY, SERIAL | Ідентифікатор орендаря |
+| tenant_id | INTEGER | PRIMARY KEY, GENERATED ALWAYS AS IDENTITY | Ідентифікатор орендаря |
 | last_name | VARCHAR(40) | NOT NULL | Прізвище |
 | first_name | VARCHAR(40) | NOT NULL | Ім'я |
 | middle_name | VARCHAR(40) | NULL | По батькові |
 | phone_number | VARCHAR(20) | UNIQUE, NOT NULL | Номер телефону |
+| deleted_at | TIMESTAMPTZ | NULL | Дата й час м'якого видалення; NULL означає, що орендар активний |
 
 Зв'язки:
 
@@ -73,12 +74,12 @@
 Стовпці:
 | Стовпець | Тип | Обмеження | Опис |
 |----------|-----|-----------|------|
-| realtor_id | INTEGER | PRIMARY KEY, SERIAL | Ідентифікатор рієлтора |
+| realtor_id | INTEGER | PRIMARY KEY, GENERATED ALWAYS AS IDENTITY | Ідентифікатор рієлтора |
 | last_name | VARCHAR(40) | NOT NULL | Прізвище |
 | first_name | VARCHAR(40) | NOT NULL | Ім'я |
 | middle_name | VARCHAR(40) | NULL | По батькові |
 | phone_number | VARCHAR(20) | UNIQUE, NOT NULL | Номер телефону |
-| commission_rate | DECIMAL(5, 2) | NOT NULL | Відсоток комісійних |
+| commission_rate | DECIMAL(5, 2) | NOT NULL, CHECK (0–100) | Відсоток комісійних |
 
 Зв'язки:
 
@@ -93,7 +94,7 @@
 Стовпці:
 | Стовпець | Тип | Обмеження | Опис |
 |----------|-----|-----------|------|
-| application_id | INTEGER | PRIMARY KEY, SERIAL | Ідентифікатор заявки |
+| application_id | INTEGER | PRIMARY KEY, GENERATED ALWAYS AS IDENTITY | Ідентифікатор заявки |
 | tenant_id | INTEGER | FOREIGN KEY (`tenant.tenant_id`), NOT NULL | Ідентифікатор орендаря |
 | property_id | INTEGER | FOREIGN KEY (`property.property_id`), NOT NULL | Ідентифікатор об'єкта |
 | submission_date | DATE | NOT NULL | Дата подачі |
@@ -113,16 +114,41 @@
 Стовпці:
 | Стовпець | Тип | Обмеження | Опис |
 |----------|-----|-----------|------|
-| lease_id | INTEGER | PRIMARY KEY, SERIAL | Ідентифікатор договору |
+| lease_id | INTEGER | PRIMARY KEY, GENERATED ALWAYS AS IDENTITY | Ідентифікатор договору |
 | property_id | INTEGER | FOREIGN KEY (`property.property_id`), NOT NULL | Ідентифікатор об'єкта |
 | tenant_id | INTEGER | FOREIGN KEY (`tenant.tenant_id`), NOT NULL | Ідентифікатор орендаря |
 | realtor_id | INTEGER | FOREIGN KEY (`realtor.realtor_id`), NULL | Ідентифікатор рієлтора |
 | start_date | DATE | NOT NULL | Дата початку |
-| end_date | DATE | NOT NULL | Дата закінчення |
-| rental_amount | DECIMAL(12, 2) | NOT NULL | Сума оренди |
+| end_date | DATE | NOT NULL, CHECK (end_date > start_date) | Дата закінчення |
+| rental_amount | DECIMAL(12, 2) | NOT NULL, CHECK (rental_amount > 0) | Сума оренди |
 
 Зв'язки:
 
 - Багато-до-одного з `property` (договір укладається щодо одного об'єкта нерухомості)
 - Багато-до-одного з `tenant` (договір укладається з одним орендарем)
 - Багато-до-одного з `realtor` (договір може бути закріплений за одним рієлтором або не мати його)
+
+---
+
+## Індекси
+
+| Індекс                                               | Навіщо                           |
+| ---------------------------------------------------- | -------------------------------- |
+| `property(city)`                                     | Пошук і групування за містом     |
+| `lease_agreement(property_id, start_date, end_date)` | Перевірка перетину дат договорів |
+| `lease_agreement(tenant_id)`                         | Пошук договорів орендаря         |
+| `lease_agreement(realtor_id, start_date)`            | Фільтри та звіти по рієлторах    |
+
+---
+
+## Чому така схема
+
+Власники, об'єкти, орендарі та рієлтори є незалежними сутностями, тому кожна має свою таблицю. Заявка відображає намір орендувати, а договір фіксує погоджені умови: дати, суму та, за наявності, рієлтора. Тому `realtor_id` може бути порожнім. Зовнішні ключі не дозволяють видалити запис, на який посилаються інші. Орендарі видаляються м'яко (`deleted_at`), щоб зберегти історію заявок і договорів.
+
+---
+
+## Відповідність 3НФ
+
+- **1НФ:** атрибути атомарні (ПІБ та адреса розділені на окремі поля), повторюваних груп немає.
+- **2НФ:** кожна таблиця має простий первинний ключ, тому часткових залежностей бути не може.
+- **3НФ:** неключові атрибути залежать лише від ключа своєї таблиці. Дані власника, орендаря, рієлтора й об'єкта не дублюються в заявках і договорах, а зберігаються як посилання.
