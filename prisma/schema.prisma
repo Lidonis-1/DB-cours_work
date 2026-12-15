@@ -28,6 +28,8 @@ model property {
   property_owner   property_owner    @relation(fields: [owner_id], references: [owner_id], onDelete: NoAction, onUpdate: NoAction)
   application      application[]
   lease_agreement  lease_agreement[]
+
+  @@index([city])
 }
 
 model tenant {
@@ -36,6 +38,7 @@ model tenant {
   first_name      String            @db.VarChar(40)
   middle_name     String?           @db.VarChar(40)
   phone_number    String            @unique @db.VarChar(20)
+  deleted_at      DateTime?         @db.Timestamptz(6)
   application     application[]
   lease_agreement lease_agreement[]
 }
@@ -71,4 +74,8 @@ model lease_agreement {
   property      property @relation(fields: [property_id], references: [property_id], onDelete: NoAction, onUpdate: NoAction)
   tenant        tenant   @relation(fields: [tenant_id], references: [tenant_id], onDelete: NoAction, onUpdate: NoAction)
   realtor       realtor? @relation(fields: [realtor_id], references: [realtor_id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([property_id, start_date, end_date])
+  @@index([tenant_id])
+  @@index([realtor_id, start_date])
 }

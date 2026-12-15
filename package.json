@@ -21,7 +21,17 @@
     "errTest4": "node --test test/error/scenario_4.js",
     "errTest5": "node --test test/error/scenario_5.js",
     "db:stop": "docker compose down",
-    "db:reset": "docker compose down -v"
+    "db:reset": "docker compose down -v",
+    "test6": "node --test test/integration/scenario_6.js",
+    "test7": "node --test test/integration/scenario_7.js",
+    "test8": "node --test test/integration/scenario_8.js",
+    "test9": "node --test test/integration/scenario_9.js",
+    "test10": "node --test test/integration/scenario_10.js",
+    "errTest6": "node --test test/error/scenario_6.js",
+    "errTest7": "node --test test/error/scenario_7.js",
+    "errTest8": "node --test test/error/scenario_8.js",
+    "errTest9": "node --test test/error/scenario_9.js",
+    "errTest10": "node --test test/error/scenario_10.js"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

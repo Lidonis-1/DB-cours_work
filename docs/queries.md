@@ -52,6 +52,9 @@ UPDATE application
 SET status = 'APPROVED'
 WHERE application_id = 5 AND status = 'PENDING';
 
+<<<<<<< ours
+...
+=======
 -- Якщо передано дані власника:
 UPDATE property_owner
 SET last_name = 'Коваленко', first_name = 'Олег', middle_name = NULL,
@@ -196,6 +199,7 @@ ORDER BY total_rental_amount DESC, po.owner_id ASC;
 | -------- | --------- | ---------- | ----------- | ------------------- | ---------------------- |
 | 1        | Ткаченко  | Максим     | 3           | 63000.00            | 21000.0000000000000000 |
 | 2        | Мельник   | Ірина      | 1           | 18000.00            | 18000.0000000000000000 |
+>>>>>>> theirs
 
 ## Сценарії 6-10:
 
