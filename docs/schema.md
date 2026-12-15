@@ -11,7 +11,7 @@
 Стовпці:
 | Стовпець | Тип | Обмеження | Опис |
 |----------|-----|-----------|------|
-| `owner_id` | INTEGER | PRIMARY KEY, SERIAL | Ідентифікатор власника |
+| `owner_id` | INTEGER | PRIMARY KEY, GENERATED ALWAYS AS IDENTITY | Ідентифікатор власника |
 | `last_name` | VARCHAR(40) | NOT NULL | Прізвище |
 | `first_name` | VARCHAR(40) | NOT NULL | Ім'я |
 | `middle_name` | VARCHAR(40) | NULL | По батькові |
@@ -38,7 +38,7 @@
 Стовпці:
 | Стовпець | Тип | Обмеження | Опис |
 |----------|-----|-----------|------|
-| `property_id` | INTEGER | PRIMARY KEY, SERIAL | Ідентифікатор об'єкта |
+| `property_id` | INTEGER | PRIMARY KEY, GENERATED ALWAYS AS IDENTITY | Ідентифікатор об'єкта |
 | `owner_id` | INTEGER | FOREIGN KEY (`property_owner.owner_id`), NOT NULL | Ідентифікатор власника |
 | `city` | VARCHAR(50) | NOT NULL, INDEX | Назва міста |
 | `street` | VARCHAR(80) | NOT NULL | Вулиця |
@@ -67,7 +67,7 @@
 Стовпці:
 | Стовпець | Тип | Обмеження | Опис |
 |----------|-----|-----------|------|
-| `tenant_id` | INTEGER | PRIMARY KEY, SERIAL | Ідентифікатор орендаря |
+| `tenant_id` | INTEGER | PRIMARY KEY, GENERATED ALWAYS AS IDENTITY | Ідентифікатор орендаря |
 | `last_name` | VARCHAR(40) | NOT NULL | Прізвище |
 | `first_name` | VARCHAR(40) | NOT NULL | Ім'я |
 | `middle_name` | VARCHAR(40) | NULL | По батькові |
@@ -94,7 +94,7 @@
 Стовпці:
 | Стовпець | Тип | Обмеження | Опис |
 |----------|-----|-----------|------|
-| `realtor_id` | INTEGER | PRIMARY KEY, SERIAL | Ідентифікатор рієлтора |
+| `realtor_id` | INTEGER | PRIMARY KEY, GENERATED ALWAYS AS IDENTITY | Ідентифікатор рієлтора |
 | `last_name` | VARCHAR(40) | NOT NULL | Прізвище |
 | `first_name` | VARCHAR(40) | NOT NULL | Ім'я |
 | `middle_name` | VARCHAR(40) | NULL | По батькові |
@@ -120,7 +120,7 @@
 Стовпці:
 | Стовпець | Тип | Обмеження | Опис |
 |----------|-----|-----------|------|
-| `application_id` | INTEGER | PRIMARY KEY, SERIAL | Ідентифікатор заявки |
+| `application_id` | INTEGER | PRIMARY KEY, GENERATED ALWAYS AS IDENTITY | Ідентифікатор заявки |
 | `tenant_id` | INTEGER | FOREIGN KEY (`tenant.tenant_id`), NOT NULL | Ідентифікатор орендаря |
 | `property_id` | INTEGER | FOREIGN KEY (`property.property_id`), NOT NULL | Ідентифікатор об'єкта |
 | `submission_date` | DATE | NOT NULL | Дата подачі |
@@ -147,7 +147,7 @@
 Стовпці:
 | Стовпець | Тип | Обмеження | Опис |
 |----------|-----|-----------|------|
-| `lease_id` | INTEGER | PRIMARY KEY, SERIAL | Ідентифікатор договору |
+| `lease_id` | INTEGER | PRIMARY KEY, GENERATED ALWAYS AS IDENTITY | Ідентифікатор договору |
 | `property_id` | INTEGER | FOREIGN KEY (`property.property_id`), NOT NULL, INDEX | Ідентифікатор об'єкта |
 | `tenant_id` | INTEGER | FOREIGN KEY (`tenant.tenant_id`), NOT NULL, INDEX | Ідентифікатор орендаря |
 | `realtor_id` | INTEGER | FOREIGN KEY (`realtor.realtor_id`), NULL, INDEX | Ідентифікатор рієлтора |

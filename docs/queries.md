@@ -52,9 +52,6 @@ UPDATE application
 SET status = 'APPROVED'
 WHERE application_id = 5 AND status = 'PENDING';
 
-<<<<<<< Updated upstream
-...
-=======
 -- Якщо передано дані власника:
 UPDATE property_owner
 SET last_name = 'Коваленко', first_name = 'Олег', middle_name = NULL,
@@ -447,4 +444,3 @@ COMMIT;
 | tenant_id | last_name | deleted_at |
 | --------- | --------- | ---------- |
 | 3         | Шевчук    | 2026-12-14 |
->>>>>>> Stashed changes
