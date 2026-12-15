@@ -1,40 +1,205 @@
-## Сценарій 1: використання логіки Insert
+## Запит 1: Реєстрація нової нерухомості разом із власником (транзакція)
 
-### запит №1: Регестрація нової нерухомості існуючого міста в відомість системи
+**Бізнес-питання:**
+Як створити нового власника і відразу прив'язати до нього новий об'єкт нерухомості в одній транзакції?
 
-#### _опис бізнес процесу_:
+**SQL-запит:**
 
-пояснення реалізації застосування
+```sql
+BEGIN;
 
+INSERT INTO property_owner (last_name, first_name, middle_name, phone_number, passport_data)
+VALUES ('Ткаченко', 'Максим', 'Олегович', '+380991112233', 'AA990011')
+RETURNING owner_id;
+
+INSERT INTO property (owner_id, street, building_number, apartment_number, city)
+VALUES (1, 'вул. Тестова', '10', '42', 'ТестовеМісто_1')
+RETURNING *;
+
+COMMIT;
+```
+
+**Пояснення:**
+
+- Усе виконується в транзакції (`BEGIN; ... COMMIT;`) — якщо один крок впаде, зміни відкотяться
+- Спочатку додається запис у `property_owner` і повертається його `owner_id`
+- Далі створюється запис у `property` із цим `owner_id`
+- У Prisma ще підтягується об'єкт власника (`include: { property_owner: true }`) та обробляються помилки `P2002` і `P2003`
+
+**Приклад виводу:**
+
+| property_id | owner_id | street       | building_number | apartment_number | city           |
+| ----------- | -------- | ------------ | --------------- | ---------------- | -------------- |
+| 12          | 1        | вул. Тестова | 10              | 42               | ТестовеМісто_1 |
+
+---
+
+## Запит 2: Оновлення об'єкта нерухомості, власника та статусу заявки
+
+**Бізнес-питання:**
+Як оновити дані об'єкта нерухомості, за потреби оновити власника і змінити статус заявки лише якщо вона в очікуваному стані?
+
+**SQL-запит:**
+
+```sql
+BEGIN;
+
+SELECT * FROM property WHERE property_id = 1;
+
+-- Якщо передано applicationId:
+SELECT * FROM application WHERE application_id = 5;
+UPDATE application
+SET status = 'APPROVED'
+WHERE application_id = 5 AND status = 'PENDING';
+
+<<<<<<< ours
 ...
+=======
+-- Якщо передано дані власника:
+UPDATE property_owner
+SET last_name = 'Коваленко', first_name = 'Олег', middle_name = NULL,
+    phone_number = '+380501234567', passport_data = 'AA123456'
+WHERE owner_id = 1;
 
-## Сценарій 2: використання логіки Update
+-- Оновлення самого об'єкта нерухомості:
+UPDATE property
+SET city = 'Київ', street = 'вул. Нова', building_number = '15', apartment_number = '8'
+WHERE property_id = 1
+RETURNING *;
 
-### запит №1: Оновлення запису нерухомості, власника та заявки із статусом в обробці
+COMMIT;
+```
 
-...
+**Пояснення:**
 
-## Сценарій 3: використання логіки soft and hard delete
+- Перевіряється існування `property` за `property_id`
+- За наявності `applicationId` перевіряється прив'язка до `property_id` і поточний `status`, після чого статус оновлюється умовним `UPDATE`
+- За потреби оновлюється запис у `property_owner`
+- Оновлюється `property` і повертаються дані разом із `property_owner`
 
-### запит №1: Жорстке видалення запису про нерухомість з заявкою коли нема пов'язних угод
+**Приклад виводу:**
 
-...
+| property_id | owner_id | city | street    | building_number | apartment_number | application_status |
+| ----------- | -------- | ---- | --------- | --------------- | ---------------- | ------------------ |
+| 1           | 1        | Київ | вул. Нова | 15              | 8                | APPROVED           |
 
-## Сценарій 4: використання логіки select and join
+---
 
-### запит №1: Знаходження пов'язаних записів нерухомості по вулиці або місту
+## Запит 3: Фізичне видалення об'єкта нерухомості з перевіркою договорів
 
-...
+**Бізнес-питання:**
+Як безпечно видалити об'єкт нерухомості, якщо по ньому немає договорів оренди, прибравши пов'язані заявки та (за потреби) власника без об'єктів?
 
-### запит №2: Пошук орендарів за шаблоном із сортуванням та пагінацією
+**SQL-запит:**
 
-...
+```sql
+BEGIN;
 
-## Сценарій 5: використання логіки агрегації в аналітичних запитах
+SELECT * FROM property WHERE property_id = 2;
 
-### запит №1: Агрегує договори оренди власників з HAVING та RANK
+-- Перевірка договорів: запит має повернути 0 рядків
+SELECT * FROM lease_agreement WHERE property_id = 2;
 
-...
+DELETE FROM application WHERE property_id = 2;
+DELETE FROM property WHERE property_id = 2;
+
+-- Якщо deleteOwnerIfUnused = true і в власника більше немає об'єктів та договорів:
+DELETE FROM property_owner WHERE owner_id = 3;
+
+COMMIT;
+```
+
+**Пояснення:**
+
+- Спочатку шукається об'єкт у `property`
+- Перевіряється відсутність записів у `lease_agreement` за `property_id` (інакше видалення блокується)
+- Видаляються заявки (`application`) і сам об'єкт (`property`)
+- За умови `deleteOwnerIfUnused` і відсутності інших об'єктів/договорів видаляється власник (`property_owner`)
+
+**Приклад виводу:**
+
+| deletedPropertyCount | deletedApplicationsCount | deletedOwnerCount |
+| -------------------- | ------------------------ | ----------------- |
+| 1                    | 2                        | 1                 |
+
+---
+
+## Запит 4: Пошук об'єктів нерухомості та орендарів з пагінацією
+
+**Бізнес-питання:**
+Як знайти об'єкти нерухомості за містом або вулицею та орендарів за прізвищем, ім'ям або телефоном без урахування регістру з пагінацією?
+
+**SQL-запит:**
+
+```sql
+-- Пошук об'єктів нерухомості
+SELECT *
+FROM property
+WHERE street ILIKE '%Київ%' OR city ILIKE '%Київ%'
+ORDER BY city ASC, street ASC, property_id ASC
+LIMIT 20 OFFSET 0;
+
+-- Пошук орендарів
+SELECT *
+FROM tenant
+WHERE last_name ILIKE '%Шев%'
+   OR first_name ILIKE '%Шев%'
+   OR phone_number ILIKE '%Шев%'
+ORDER BY last_name ASC, first_name ASC, tenant_id ASC
+LIMIT 20 OFFSET 0;
+```
+
+**Пояснення:**
+
+- Використовується пошук за підрядком без урахування регістру (`contains` + `mode: 'insensitive'` у Prisma відповідає `ILIKE '%...%'`)
+- Умови об'єднані через `OR` по кількох текстових полях
+- Результати відсортовані та обмежені через `LIMIT` (`take`) і `OFFSET` (`skip`)
+
+**Приклад виводу:**
+
+| property_id | city | street              | building_number | apartment_number |
+| ----------- | ---- | ------------------- | --------------- | ---------------- |
+| 1           | Київ | вул. Хрещатик       | 1               | 10               |
+| 4           | Київ | вул. Саксаганського | 12              | NULL             |
+
+---
+
+## Запит 5: Аналітика орендних виплат по власниках
+
+**Бізнес-питання:**
+Яка кількість договорів, загальна сума та середня сума оренди по кожному власнику нерухомості із загальною сумою не нижче заданого порогу?
+
+**SQL-запит:**
+
+```sql
+SELECT po.owner_id,
+       po.last_name,
+       po.first_name,
+       COUNT(la.lease_id)::int AS lease_count,
+       SUM(la.rental_amount)::numeric AS total_rental_amount,
+       AVG(la.rental_amount)::numeric AS avg_rental_amount
+FROM property_owner AS po
+JOIN property AS p ON po.owner_id = p.owner_id
+JOIN lease_agreement AS la ON p.property_id = la.property_id
+GROUP BY po.owner_id, po.last_name, po.first_name
+HAVING SUM(la.rental_amount) >= 0
+ORDER BY total_rental_amount DESC, po.owner_id ASC;
+```
+
+**Пояснення:**
+
+- `JOIN` таблиць `property_owner`, `property` та `lease_agreement` (враховуються лише власники з об'єктами та договорами)
+- Групування за власником (`owner_id`, `last_name`, `first_name`)
+- `COUNT` рахує кількість договорів, `SUM` — загальну суму оренди, `AVG` — середню суму оренди
+- `HAVING` фільтрує групи за мінімальною загальною сумою, а `ORDER BY` сортує від найбільшої суми
+
+**Приклад виводу:**
+
+| owner_id | last_name | first_name | lease_count | total_rental_amount | avg_rental_amount      |
+| -------- | --------- | ---------- | ----------- | ------------------- | ---------------------- |
+| 1        | Ткаченко  | Максим     | 3           | 63000.00            | 21000.0000000000000000 |
+| 2        | Мельник   | Ірина      | 1           | 18000.00            | 18000.0000000000000000 |
+>>>>>>> theirs
 
 ## Сценарії 6-10:
 

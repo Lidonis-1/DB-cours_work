@@ -1,8 +1,8 @@
-## ER- діаграма
+## ER-діаграма
 
 ![alt text](ER-diagrma.png)
 
-## Опис сутностей що представляються таблицями в BD
+## Опис сутностей, що представляються таблицями в БД
 
 ### Таблиця: `property_owner`
 
@@ -11,12 +11,19 @@
 Стовпці:
 | Стовпець | Тип | Обмеження | Опис |
 |----------|-----|-----------|------|
-| owner_id | INTEGER | PRIMARY KEY, GENERATED ALWAYS AS IDENTITY | Ідентифікатор власника |
-| last_name | VARCHAR(40) | NOT NULL | Прізвище |
-| first_name | VARCHAR(40) | NOT NULL | Ім'я |
-| middle_name | VARCHAR(40) | NULL | По батькові |
-| phone_number | VARCHAR(20) | UNIQUE, NOT NULL | Номер телефону |
-| passport_data | VARCHAR(20) | UNIQUE, NOT NULL | Паспортні дані |
+| `owner_id` | INTEGER | PRIMARY KEY, GENERATED ALWAYS AS IDENTITY | Ідентифікатор власника |
+| `last_name` | VARCHAR(40) | NOT NULL | Прізвище |
+| `first_name` | VARCHAR(40) | NOT NULL | Ім'я |
+| `middle_name` | VARCHAR(40) | NULL | По батькові |
+| `phone_number` | VARCHAR(20) | UNIQUE, NOT NULL | Номер телефону |
+| `passport_data` | VARCHAR(20) | UNIQUE, NOT NULL | Паспортні дані |
+
+Обмеження:
+
+- `PRIMARY KEY (owner_id)` — автоінкрементний первинний ключ (`SERIAL`)
+- `UNIQUE (phone_number)` — унікальність номера телефону власника
+- `UNIQUE (passport_data)` — унікальність паспортних даних власника
+- `NOT NULL` на обов'язкових полях (`last_name`, `first_name`, `phone_number`, `passport_data`)
 
 Зв'язки:
 
@@ -31,12 +38,19 @@
 Стовпці:
 | Стовпець | Тип | Обмеження | Опис |
 |----------|-----|-----------|------|
-| property_id | INTEGER | PRIMARY KEY, GENERATED ALWAYS AS IDENTITY | Ідентифікатор об'єкта |
-| owner_id | INTEGER | FOREIGN KEY (`property_owner.owner_id`), NOT NULL | Ідентифікатор власника |
-| city | VARCHAR(50) | NOT NULL | Назва міста |
-| street | VARCHAR(80) | NOT NULL | Вулиця |
-| building_number | VARCHAR(15) | NOT NULL | Номер будинку |
-| apartment_number | VARCHAR(15) | NULL | Номер квартири |
+| `property_id` | INTEGER | PRIMARY KEY, GENERATED ALWAYS AS IDENTITY | Ідентифікатор об'єкта |
+| `owner_id` | INTEGER | FOREIGN KEY (`property_owner.owner_id`), NOT NULL | Ідентифікатор власника |
+| `city` | VARCHAR(50) | NOT NULL, INDEX | Назва міста |
+| `street` | VARCHAR(80) | NOT NULL | Вулиця |
+| `building_number` | VARCHAR(15) | NOT NULL | Номер будинку |
+| `apartment_number` | VARCHAR(15) | NULL | Номер квартири |
+
+Обмеження:
+
+- `PRIMARY KEY (property_id)` — автоінкрементний первинний ключ (`SERIAL`)
+- `FOREIGN KEY (owner_id) REFERENCES property_owner(owner_id) ON DELETE NO ACTION ON UPDATE NO ACTION` — прив'язка до власника без каскадного видалення/оновлення
+- `NOT NULL` на обов'язкових полях (`owner_id`, `city`, `street`, `building_number`)
+- `INDEX (city)` — індекс для пришвидшення пошуку та групування об'єктів за містом
 
 Зв'язки:
 
@@ -48,17 +62,23 @@
 
 ### Таблиця: `tenant`
 
-Призначення: Зберігає інформацію про орендарів
+Призначення: Зберігає інформацію про орендарів та стан їхньої активності (м'яке видалення)
 
 Стовпці:
 | Стовпець | Тип | Обмеження | Опис |
 |----------|-----|-----------|------|
-| tenant_id | INTEGER | PRIMARY KEY, GENERATED ALWAYS AS IDENTITY | Ідентифікатор орендаря |
-| last_name | VARCHAR(40) | NOT NULL | Прізвище |
-| first_name | VARCHAR(40) | NOT NULL | Ім'я |
-| middle_name | VARCHAR(40) | NULL | По батькові |
-| phone_number | VARCHAR(20) | UNIQUE, NOT NULL | Номер телефону |
-| deleted_at | TIMESTAMPTZ | NULL | Дата й час м'якого видалення; NULL означає, що орендар активний |
+| `tenant_id` | INTEGER | PRIMARY KEY, GENERATED ALWAYS AS IDENTITY | Ідентифікатор орендаря |
+| `last_name` | VARCHAR(40) | NOT NULL | Прізвище |
+| `first_name` | VARCHAR(40) | NOT NULL | Ім'я |
+| `middle_name` | VARCHAR(40) | NULL | По батькові |
+| `phone_number` | VARCHAR(20) | UNIQUE, NOT NULL | Номер телефону |
+| `deleted_at` | TIMESTAMPTZ(6) | NULL | Дата й час м'якого видалення орендаря (`NULL` — запис активний) |
+
+Обмеження:
+
+- `PRIMARY KEY (tenant_id)` — автоінкрементний первинний ключ (`SERIAL`)
+- `UNIQUE (phone_number)` — унікальність номера телефону орендаря
+- `NOT NULL` на обов'язкових полях (`last_name`, `first_name`, `phone_number`)
 
 Зв'язки:
 
@@ -74,12 +94,18 @@
 Стовпці:
 | Стовпець | Тип | Обмеження | Опис |
 |----------|-----|-----------|------|
-| realtor_id | INTEGER | PRIMARY KEY, GENERATED ALWAYS AS IDENTITY | Ідентифікатор рієлтора |
-| last_name | VARCHAR(40) | NOT NULL | Прізвище |
-| first_name | VARCHAR(40) | NOT NULL | Ім'я |
-| middle_name | VARCHAR(40) | NULL | По батькові |
-| phone_number | VARCHAR(20) | UNIQUE, NOT NULL | Номер телефону |
-| commission_rate | DECIMAL(5, 2) | NOT NULL, CHECK (0–100) | Відсоток комісійних |
+| `realtor_id` | INTEGER | PRIMARY KEY, GENERATED ALWAYS AS IDENTITY | Ідентифікатор рієлтора |
+| `last_name` | VARCHAR(40) | NOT NULL | Прізвище |
+| `first_name` | VARCHAR(40) | NOT NULL | Ім'я |
+| `middle_name` | VARCHAR(40) | NULL | По батькові |
+| `phone_number` | VARCHAR(20) | UNIQUE, NOT NULL | Номер телефону |
+| `commission_rate` | DECIMAL(5, 2) | NOT NULL | Відсоток комісійних |
+
+Обмеження:
+
+- `PRIMARY KEY (realtor_id)` — автоінкрементний первинний ключ (`SERIAL`)
+- `UNIQUE (phone_number)` — унікальність номера телефону рієлтора
+- `NOT NULL` на обов'язкових полях (`last_name`, `first_name`, `phone_number`, `commission_rate`)
 
 Зв'язки:
 
@@ -94,11 +120,18 @@
 Стовпці:
 | Стовпець | Тип | Обмеження | Опис |
 |----------|-----|-----------|------|
-| application_id | INTEGER | PRIMARY KEY, GENERATED ALWAYS AS IDENTITY | Ідентифікатор заявки |
-| tenant_id | INTEGER | FOREIGN KEY (`tenant.tenant_id`), NOT NULL | Ідентифікатор орендаря |
-| property_id | INTEGER | FOREIGN KEY (`property.property_id`), NOT NULL | Ідентифікатор об'єкта |
-| submission_date | DATE | NOT NULL | Дата подачі |
-| status | VARCHAR(20) | NOT NULL | Статус заявки |
+| `application_id` | INTEGER | PRIMARY KEY, GENERATED ALWAYS AS IDENTITY | Ідентифікатор заявки |
+| `tenant_id` | INTEGER | FOREIGN KEY (`tenant.tenant_id`), NOT NULL | Ідентифікатор орендаря |
+| `property_id` | INTEGER | FOREIGN KEY (`property.property_id`), NOT NULL | Ідентифікатор об'єкта |
+| `submission_date` | DATE | NOT NULL | Дата подачі |
+| `status` | VARCHAR(20) | NOT NULL | Статус заявки |
+
+Обмеження:
+
+- `PRIMARY KEY (application_id)` — автоінкрементний первинний ключ (`SERIAL`)
+- `FOREIGN KEY (tenant_id) REFERENCES tenant(tenant_id) ON DELETE NO ACTION ON UPDATE NO ACTION` — прив'язка заявки до орендаря
+- `FOREIGN KEY (property_id) REFERENCES property(property_id) ON DELETE NO ACTION ON UPDATE NO ACTION` — прив'язка заявки до об'єкта нерухомості
+- `NOT NULL` на всіх робочих полях (`tenant_id`, `property_id`, `submission_date`, `status`)
 
 Зв'язки:
 
@@ -114,13 +147,24 @@
 Стовпці:
 | Стовпець | Тип | Обмеження | Опис |
 |----------|-----|-----------|------|
-| lease_id | INTEGER | PRIMARY KEY, GENERATED ALWAYS AS IDENTITY | Ідентифікатор договору |
-| property_id | INTEGER | FOREIGN KEY (`property.property_id`), NOT NULL | Ідентифікатор об'єкта |
-| tenant_id | INTEGER | FOREIGN KEY (`tenant.tenant_id`), NOT NULL | Ідентифікатор орендаря |
-| realtor_id | INTEGER | FOREIGN KEY (`realtor.realtor_id`), NULL | Ідентифікатор рієлтора |
-| start_date | DATE | NOT NULL | Дата початку |
-| end_date | DATE | NOT NULL, CHECK (end_date > start_date) | Дата закінчення |
-| rental_amount | DECIMAL(12, 2) | NOT NULL, CHECK (rental_amount > 0) | Сума оренди |
+| `lease_id` | INTEGER | PRIMARY KEY, GENERATED ALWAYS AS IDENTITY | Ідентифікатор договору |
+| `property_id` | INTEGER | FOREIGN KEY (`property.property_id`), NOT NULL, INDEX | Ідентифікатор об'єкта |
+| `tenant_id` | INTEGER | FOREIGN KEY (`tenant.tenant_id`), NOT NULL, INDEX | Ідентифікатор орендаря |
+| `realtor_id` | INTEGER | FOREIGN KEY (`realtor.realtor_id`), NULL, INDEX | Ідентифікатор рієлтора |
+| `start_date` | DATE | NOT NULL, INDEX | Дата початку |
+| `end_date` | DATE | NOT NULL, INDEX | Дата закінчення |
+| `rental_amount` | DECIMAL(12, 2) | NOT NULL | Сума оренди |
+
+Обмеження:
+
+- `PRIMARY KEY (lease_id)` — автоінкрементний первинний ключ (`SERIAL`)
+- `FOREIGN KEY (property_id) REFERENCES property(property_id) ON DELETE NO ACTION ON UPDATE NO ACTION` — прив'язка договору до об'єкта нерухомості
+- `FOREIGN KEY (tenant_id) REFERENCES tenant(tenant_id) ON DELETE NO ACTION ON UPDATE NO ACTION` — прив'язка договору до орендаря
+- `FOREIGN KEY (realtor_id) REFERENCES realtor(realtor_id) ON DELETE NO ACTION ON UPDATE NO ACTION` — необов'язкова прив'язка договору до рієлтора (`NULL` дозволено)
+- `NOT NULL` на обов'язкових полях (`property_id`, `tenant_id`, `start_date`, `end_date`, `rental_amount`)
+- `INDEX (property_id, start_date, end_date)` — складений індекс для перевірки перетину періодів оренди по об'єкту
+- `INDEX (tenant_id)` — індекс для пошуку договорів орендаря
+- `INDEX (realtor_id, start_date)` — складений індекс для фільтрації та аналітики договорів рієлтора за датами
 
 Зв'язки:
 
