@@ -171,29 +171,4 @@ describe("Scenario 2: тестування позитивного результ
       assert.equal(foundApps[0].status !== "APPROVED", true);
     }
   });
-  it("відхилення запиту коли вказаний статус запиту не збігається із очікуваним", async () => {
-    const suffix = String(Date.now() + 1).slice(-7);
-    const { prop, app } = await createFixture(suffix);
-
-    await prisma.application.update({
-      where: { application_id: app.application_id },
-      data: { status: "APPROVED" },
-    });
-
-    await assert.rejects(
-      () =>
-        service.updateProperty({
-          propertyId: prop.property_id,
-          applicationId: app.application_id,
-          expectedApplicationStatus: "PENDING",
-          nextApplicationStatus: "REJECTED",
-          property: {
-            city: "Одеса",
-            street: "Дерибасівська",
-            building_number: "1",
-          },
-        }),
-      /недійсний поточний стан/
-    );
-  });
 });

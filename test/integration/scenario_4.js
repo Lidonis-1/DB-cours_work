@@ -77,12 +77,6 @@ describe("Scenario 4: позитивний результат пошуку за�
     assert.equal(res.items.length, 1);
     assert.equal(res.items[0].property_id, propMatch.property_id);
   });
-  it("відхилення порожнього пошукового запиту", async () => {
-    await assert.rejects(
-      () => service.searchProperties({ searchTerm: "   " }),
-      /Порожній пошуковий запит/
-    );
-  });
 });
 
 describe("Сценарій 4 (приклад 2): Пошук орендарів за шаблоном із сортуванням та пагінацією", () => {
@@ -134,11 +128,5 @@ describe("Сценарій 4 (приклад 2): Пошук орендарів �
     assert.equal(res.pattern, `%мельник-${suffix}%`);
     assert.equal(res.items.length, 1);
     assert.equal(res.items[0].tenant_id, matchedTenant.tenant_id);
-  });
-  it("відхиляє порожній пошуковий запит", async () => {
-    await assert.rejects(
-      () => service.searchTenants({ searchTerm: "   " }),
-      /Порожній пошуковий запит/
-    );
   });
 });

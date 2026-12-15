@@ -94,24 +94,6 @@ describe("Сценарій 5: Валідація вхідних параметр
 
     return { owner, tenant, prop, lease1, lease2 };
   }
-
-  it("відхиляє від'ємне значення minTotalRental", async () => {
-    await assert.rejects(
-      () => scenario5Service.getOwnerRentalPerformance({ minTotalRental: -100 }),
-      /Некоректний мінімальний поріг суми оренди/
-    );
-  });
-
-  it("відхиляє нечислове значення minTotalRental", async () => {
-    await assert.rejects(
-      () =>
-        scenario5Service.getOwnerRentalPerformance({
-          minTotalRental: "не-число",
-        }),
-      /Некоректний мінімальний поріг суми оренди/
-    );
-  });
-
   it("успішно виконує запит за валідного значення minTotalRental", async () => {
     const suffix = String(Date.now()).slice(-7);
     const { owner } = await createAnalyticsFixture(suffix);

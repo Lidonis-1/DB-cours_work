@@ -9,7 +9,6 @@
 
 - Двораківський Олександр Юрійович ІМ-51
 - Усенко Анастасія Геннадіївна ІМ-51
--
 
 ## Tech stack
 
@@ -28,6 +27,7 @@
    `POSTGRES_PASSWORD=test_password`
    `POSTGRES_DB=test_db`
    `DATABASE_URL=postgresql://test_user:test_password@localhost:5432/test_db?schema=public`
+   _примітка_: потрібно змінити порт за наявності вже створеної системи з таким значенням для уникнення дублювання
 
 4. Встанови залежності `npm ci` або `npm install` в терміналі
 
