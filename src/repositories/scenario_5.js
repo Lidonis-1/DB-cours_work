@@ -2,7 +2,9 @@ export class Scenario5Repository {
   constructor(prisma) {
     this.prisma = prisma;
   }
-
+/*
+аналітичний запит повернення статистики придбання нерухомості власником в системі
+*/
   async getOwnerRentalAnalytics(data) {
     const { minTotalRental = 0 } = data;
 

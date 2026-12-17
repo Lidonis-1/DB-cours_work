@@ -2,7 +2,9 @@ export class Scenario3Repository {
   constructor(prisma) {
     this.prisma = prisma;
   }
-
+/*
+жорстке видалення записів нерухомості, з власником і пов'язаними заявками
+*/
   async deletePropertyHard(data) {
     const { propertyId, deleteOwnerIfUnused = false } = data;
 

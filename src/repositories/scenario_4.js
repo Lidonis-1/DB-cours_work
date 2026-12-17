@@ -2,7 +2,9 @@ export class Scenario4Repository {
   constructor(prisma) {
     this.prisma = prisma;
   }
-
+/*
+Пошук об'єктів нерухомості та орендарів з пагінацією
+*/
   async searchPropertiesByQuery(data) {
     const { searchTerm, limit = 20, offset = 0 } = data;
     const pattern = `%${searchTerm}%`;

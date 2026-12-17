@@ -69,8 +69,8 @@ describe("Scenario 1: результати тестування валідних
       assert.equal(created.street, "вул. Тестова");
       assert.equal(created.building_number, "10");
       assert.equal(created.apartment_number, "42");
-    } catch {
-      failShort("помилка при реєстрації нової нерухомості");
+    } catch(err) {
+      failShort(err);
     }
   });
   
