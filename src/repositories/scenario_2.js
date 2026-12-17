@@ -19,10 +19,9 @@ export class Scenario2Repository {
 
     try {
       return await this.prisma.$transaction(async (tx) => {
-        const properties = await tx.property.findMany({
-          where: { property_id: propertyId },
-        });
-        const currentProperty = properties[0];
+        const [currentProperty] = await tx.$queryRaw`
+          SELECT * FROM "property" WHERE "property_id" = ${propertyId} FOR UPDATE
+        `;
 
         if (!currentProperty) {
           const err = new Error(`Property ${propertyId} not found`);
