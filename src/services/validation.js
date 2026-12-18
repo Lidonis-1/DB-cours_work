@@ -1,6 +1,7 @@
+import { ValidationError } from "../errors.js";
 export function requireId(value, name) {
   if (!Number.isInteger(value) || value <= 0) {
-    throw new Error(`Некоректний ідентифікатор: ${name}`);
+    throw new ValidationError(`Некоректний ідентифікатор: ${name}`);
   }
   return value;
 }
@@ -14,14 +15,14 @@ export function requireDate(value, name) {
     Number.isNaN(date.getTime()) ||
     date.toISOString().slice(0, 10) !== value
   ) {
-    throw new Error(`Некоректна дата: ${name}`);
+    throw new ValidationError(`Некоректна дата: ${name}`);
   }
   return date;
 }
 
 export function requireAmount(value, name) {
   if (!Number.isFinite(value) || value <= 0 || value >= 1e10) {
-    throw new Error(`Некоректна сума: ${name}`);
+    throw new ValidationError(`Некоректна сума: ${name}`);
   }
   return value;
 }
